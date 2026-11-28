@@ -15,15 +15,16 @@ export default async function Article({
   const query = await searchParams
   const lang = getLang(query)
   const resource = getResource(lang)
-  const { slug } = await params
 
   const service = getArticleService()
   try {
+    const { slug } = await params
     const article = await service.load(slug)
     if (!article) {
       logger.warn(`Article not found: ${slug}`)
       return <Error title={resource.error_404_title} message={resource.error_404_message} />
     }
+
     const dateFormat = getDateFormat(lang)
     return (
       <article className="article">

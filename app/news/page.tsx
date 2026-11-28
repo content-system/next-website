@@ -15,13 +15,16 @@ export default async function News({ searchParams }: { searchParams: Promise<Rec
   const resource = getResource(lang)
 
   const filter = buildFilter<ArticleFilter>(query, defaultLimit, ["publishedAt"])
+  if (!filter.sort) {
+    filter.sort = "-publishedAt"
+  }
+
   const service = getArticleService()
   try {
     const { list, total } = await service.search(filter, filter.limit, filter.page)
 
     const dateFormat = getDateFormat(lang)
     const langSearch = getLangSearch(lang)
-
     const search = removePage(query)
     const limitSearch = removeLimit(query)
 
@@ -29,8 +32,8 @@ export default async function News({ searchParams }: { searchParams: Promise<Rec
     const prefix = sortSearch ? `?${sortSearch}&` : "?"
     const sort1: Item = { id: "timeDescSort", value: `${prefix}${sort}=-publishedAt`, text: resource.sort_time_desc }
     const sort2: Item = { id: "timeAscSort", value: `${prefix}${sort}=publishedAt`, text: resource.sort_time_asc }
-    const sortText = filter.sort == "publishedAt" ? resource.sort_desc_time_asc : resource.sort_desc_time_desc
     const items = [sort1, sort2]
+    const sortText = filter.sort == "publishedAt" ? resource.sort_desc_time_asc : resource.sort_desc_time_desc
 
     return (
       <div>
