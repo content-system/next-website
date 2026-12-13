@@ -1,5 +1,132 @@
 # next-website
 
+A Next.js website built with the App Router. The current source provides public website pages for news/articles, careers, contact submissions, language-specific CMS content, a static home page, a leadership page, and a login flow.
+
+The application uses PostgreSQL for website content and account authentication. Its implementation is organized around route pages, reusable React components, domain services, SQL repositories, shared libraries, and English/Vietnamese resource dictionaries.
+
+## Technology
+
+| Area | Implementation |
+| --- | --- |
+| Web framework | Next.js `16.5.1`, App Router |
+| UI | React `19.3.1`, TypeScript |
+| Database | PostgreSQL through `pg`, `postgres-kit`, and `onecore` |
+| Repository helpers | `sql-core` |
+| Authentication | `authen-service`, `bcryptjs`, `jsonwebtoken` |
+| Validation and form conversion | `validation-core`, `web-one` |
+| Localization | `resources/`, `locale-service` |
+| Logging | `logger-core`, `config-plus` |
+| CSS | Hand-authored styles under `assets/css/` |
+
+## Getting started
+
+Install the dependencies and start the development server:
+
+```bash
+npm install
+npm run dev
+```
+
+The application expects a PostgreSQL database containing the tables described in the database documentation. The DDL supplied with this project is the schema reference; it is not a migration file in this repository.
+
+Configure the following environment variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `DB_URL` | PostgreSQL connection string. Falls back to `config.db.url` when absent. |
+| `TOKEN_SECRET` | JWT signing and verification secret. Falls back to `config.token.secret` when absent. |
+| `NODE_ENV` | Selects the runtime environment and logging configuration. |
+
+**Security note:** `config.ts` currently contains fallback database credentials and a fallback JWT secret. Treat these as development placeholders only. Set `DB_URL` and a strong, private `TOKEN_SECRET` in every deployed environment; do not commit production credentials or secrets.
+
+Available package scripts:
+
+```bash
+npm run dev
+npm run build
+npm run start
+npm run lint
+```
+
+There are no test scripts or test files in the supplied source archive.
+
+## Routes and features
+
+| Route | Purpose | Data source |
+| --- | --- | --- |
+| `/` | Static English home page | Static JSX in `app/page.tsx` |
+| `/leadership` | Static leadership page | Static JSX in `app/leadership/page.tsx` |
+| `/contact` | Contact form submission | `contacts` |
+| `/careers` | Searchable and paginated job list | `jobs` |
+| `/careers/[slug]` | Job detail | `jobs` |
+| `/news` | Searchable and paginated article list | `articles` |
+| `/news/[slug]` | Article detail | `articles` |
+| `/[id]` | English CMS content page | `contents` (`lang = 'en'`) |
+| `/vi` | Vietnamese CMS home page (`id = 'home'`) | `contents` (`lang = 'vi'`) |
+| `/vi/[id]` | Vietnamese CMS content page | `contents` (`lang = 'vi'`, with English fallback in the service) |
+| `/login` | Login form and server action | `users`, `passwords` |
+
+The route table describes routes present in the source tree. Several account links rendered in the header (profile, settings, saved news/jobs, sign-out) and links rendered by the login form (sign-up and forgot-password) do not have matching route implementations in this archive.
+
+## Project structure
+
+```text
+app/                    App Router pages and route-specific login code
+assets/css/             Global and component stylesheets
+assets/fonts/           Roboto and Material Icons assets
+assets/images/          Local image assets
+components/             Shared server/client React components and UI helpers
+lib/                    Database, authentication, account, logging, menu helpers
+resources/              English/Vietnamese resources and authentication resources
+service/                Domain models, repositories, use cases, service factories
+docs/                   Architecture and AI-development reference documents
+public/                 Static files, including public/static/script.js
+config.ts               Runtime defaults and configuration
+proxy.ts                Request-header propagation and language query handling
+```
+
+## Architecture at a glance
+
+```mermaid
+flowchart TD
+    Request[Incoming request] --> Proxy[proxy.ts]
+    Proxy --> Route[App Router page]
+    Route --> Components[Shared components]
+    Route --> Service[Domain service]
+    Service --> UseCase[Use case]
+    UseCase --> Repository[SQL repository]
+    Repository --> DB[PostgreSQL via onecore and postgres-kit]
+    Route --> Resources[resources en and vi]
+    Components --> CSS[assets css]
+```
+
+Most route pages are Server Components. The login form and interactive shared controls opt into client-side behavior with the `"use client"` directive. Contact and login processing use Next.js server actions.
+
+## Important implementation notes
+
+- Keep database access in `service/<domain>/repository.ts` or a focused helper under `lib/`; do not put SQL in page components.
+- Keep domain interfaces and `Attributes` metadata together in `service/<domain>/<domain>.ts`.
+- Keep use-case behavior in `service.ts` and expose a lazy service factory from `index.ts`.
+- Use parameterized SQL through `DB.param(...)` or the existing `postgres-kit` `param(...)` helper.
+- Use the existing `resources/en.ts`, `resources/vi.ts`, and `resources/authentication/*` dictionaries for user-facing text.
+- Use `web-one` helpers for query parsing, filter construction, sorting, pagination-related query manipulation, and formatting where the current code already does so.
+- Do not assume that every table in the supplied schema has an implemented feature. See [Database and schema mapping](docs/database.md).
+
+## Further documentation
+
+- [AI contribution rules](AGENTS.md)
+- [Architecture](docs/architecture.md)
+- [Database and schema mapping](docs/database.md)
+- [Routes and current feature behavior](docs/features-and-routes.md)
+- [Development conventions](docs/development-guide.md)
+- [AI feature implementation playbook](docs/ai-playbook.md)
+
+## License
+
+MIT License.
+
+# next-website
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
